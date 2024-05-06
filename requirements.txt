@@ -1,0 +1,10 @@
+absl-py
+mediapipe>=0.10.0
+numpy
+opencv-python
+
+tensorflow-addons
+tensorflow-datasets
+tensorflow-hub
+tensorflow-model-optimization<0.8.0
+
