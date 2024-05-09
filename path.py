@@ -1,0 +1,1 @@
+model_path = "/Users/chloe/Desktop/cv-termprj/exported model/rps_recognizer.task"
