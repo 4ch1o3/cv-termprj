@@ -1,122 +1,184 @@
 import mediapipe as mp
 import cv2 as cv
-# from recognize import Recognizer as model # customized gesture recognizer
-# from result import draw_result()
+
 import random
+import datetime
 import time
 from path import model_path
 
-position = (50, 50)
-delay = 1000
-mp_hands = mp.solutions.hands
-
-hands = mp_hands.Hands(
-    max_num_hands = 1, # number of hands to detect
-    min_detection_confidence = 0.5,
-    min_tracking_confidence = 0.5
-)
-
-model_path = model_path
-
+# set options for gesture recognizer model
 BaseOptions = mp.tasks.BaseOptions
 GestureRecognizer = mp.tasks.vision.GestureRecognizer
 GestureRecognizerOptions = mp.tasks.vision.GestureRecognizerOptions
 GestureRecognizerResult = mp.tasks.vision.GestureRecognizerResult
 VisionRunningMode = mp.tasks.vision.RunningMode
 
+# set options for showing text
+info_position = (150, 250)
+gesture_name_position = (1000, 100)
+computer_choice_position = (150, 300)
+
+# initialize values to use
+detected_gesture = ""
+user_choice = None
+computer_choice = None
+user_win = None
+computer_win = None
+game_played = False
+
+# text for information
+text_idx = 0
+text = [
+        "Prepare Rock/Scissor/Paper in 3 seconds",
+        "Prepare Rock/Scissor/Paper in 3 seconds",
+        "Prepare Rock/Scissor/Paper in 3 seconds",
+        "3",
+        "2",
+        "1"
+    ]
+
+# text for showing game result
+show_win_lose = [
+    "You Won!",
+    "Computer Won!",
+    "Tied!",
+    "You didn't play."
+]
+
+# callback function for GestureRecognizer
 def on_recognized(result, image, timestamp):
-    if result == "rock" or "paper" or "scissors":
-        return result, timestamp
-    else:
-        return None
+    global detected_gesture
+    gestures = result.gestures
+    for gesture in gestures:
+        detected_rps = [category.category_name for category in gesture]
+        gesture = detected_rps[0]
+        
+        if gesture in ['rock', 'scissors', 'paper']:
+            # print("gesture =", gesture)
+            detected_gesture = gesture
+            return gesture
 
+        # else:
+            # print()    
+
+# use gesture recognizer with options below    
 options = GestureRecognizerOptions(
-    base_options=BaseOptions(model_asset_path=model_path),
-    running_mode=VisionRunningMode.LIVE_STREAM,
-    result_callback=on_recognized)
+    base_options = BaseOptions(model_asset_path = model_path),
+    running_mode = VisionRunningMode.LIVE_STREAM,
+    result_callback = on_recognized
+)           
 
-def display_text():
-    last_detected = time.time()
+def play_game(user_gesture):
+    global user_win
+    global computer_win
+    global user_choice
+    global computer_choice
 
-    if time.time() - last_detected < delay:
-        cv.putText(frame, text, position, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 0), thickness=2)
-
-def display_info(start_time):
-    str0 = "Prepare Rock/Scissor/Paper for 3 seconds"
-    # str1 = "Show your hand on the camera"
-    display_text(frame, str0, position, 1, time.time())
-    # display_text(frame, str1, position, 1, time.time())
-
-    is_hand_detected()
-    if is_hand_detected() != True:
-        warn0 = "Hand not detected. Restart countdown"
-        display_countdown()
-
-def display_countdown():
-    for i in range(3):
-        display_text(frame, str(i), position, 1, time.time())
-
-def is_hand_detected():
-    if hands != None:
-        return True
-
-def determine_winner(user_choice, computer_choice):
-    user_win_cnt = 0
-    computer_win_cnt = 0
-
-    if user_choice == computer_choice:
-        pass
-    elif user_choice == "rock" and computer_choice == "paper" or user_choice == "paper" and computer_choice == "scissors" or user_choice == "scissors" and computer_choice == "rock":
-        computer_win_cnt += 1
-    else:
-        user_win_cnt += 1
-
-    if user_win_cnt > 1:
-        return True
+    user_choice = user_gesture
     
-    if computer_win_cnt > 1:
-        return False
-    
-def choose_random_rps():
-    choice = random.random()
-    if choice >= 0 and choice < 1/3:
-        return "rock"
-    elif choice >= 1/3 and choice < 2/3:
-        return "scissors"
+    # make decision of computer
+    p = random.random()
+    if p >= 0 and p < 1/3:
+        computer_choice = 'rock'
+    elif p >= 1/3 and p < 2/3:
+        computer_choice = 'scissors'
     else:
-        return "paper"
+        computer_choice = 'paper'
+    
+    # print("computer choice is", computer_choice)
 
-# start capturing
+    # compare choices
+    # no hands on camera
+    if user_gesture not in ['rock', 'scissors', 'paper']:
+        user_win = False
+        computer_win = False
+    
+    # ties
+    elif user_gesture == computer_choice:
+        user_win = True
+        computer_win = True
+
+    # computer wins
+    elif user_gesture == "rock" and computer_choice == "paper" or user_gesture == "paper" and computer_choice == "scissors" or user_gesture == "scissors" and computer_choice == "rock":
+        user_win = False
+        computer_win = True
+
+    # user wins
+    else:
+        user_win = True
+        computer_win = False
+    
+    return user_win, computer_win
+
+# start video capturing
 cap = cv.VideoCapture(0)
+last_text_time = datetime.datetime.now()
+text_display = False # default
 
-while cap.isOpened():
-    start_time = time.time()
-    print(start_time)
-    ret, frame = cap.read()
-    frame = cv.flip(frame, 1)
-    # frame = cv.cvtColor(frame, cv.COLOR_BGR2RGB)
+with GestureRecognizer.create_from_options(options) as recognizer:
 
-    if not ret:
-        break
+    while cap.isOpened():
+        ret, frame = cap.read()
+        frame = cv.flip(frame, 1)
 
-    # continue video capturing
-    mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)
-    
-    with GestureRecognizer.create_from_options(options) as recognizer:
-        recognizer.recognize_async(mp_image, mp.Timestamp.from_seconds(time.time()).value)
+        if not ret:
+            break
+        
+        mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=frame)
 
-    display_info(start_time)
-    
-    result = GestureRecognizerResult
+        now = datetime.datetime.now()
+        elapsed_time = now - last_text_time
 
-    user, timestamp_recognized = on_recognized(result, frame, mp.Timestamp.from_seconds(time.time()).value)
-    computer = choose_random_rps()
-    determine_winner(user, computer)
+        # run GestureRecognizer task
+        recognize = recognizer.recognize_async(mp_image, mp.Timestamp.from_seconds(time.time()).value)
 
-    k = cv.waitKey(1)
-    if k == ord('q') :
-        break
-    cv.imshow('frame', frame)
+        # change text every 1 second
+        if elapsed_time.total_seconds() >= 0.7 and text_idx < len(text):
+            last_text_time = now
+            text_display = not text_display
 
-cap.release()
-cv.destroyAllWindows()
+            if text_display:
+                text_idx += 1
+
+        # show text in info_text
+        if text_display and text_idx < len(text):
+            cv.putText(frame, text[text_idx], info_position, cv.FONT_ITALIC, fontScale=2, color=(255, 0, 0), thickness=4)
+        
+        # runs only once
+        if not game_played and text_idx == len(text):
+            user_win, computer_win = play_game(detected_gesture)
+            game_played = True
+
+        # user won
+        if user_win == True and computer_win == False:
+            cv.putText(frame, show_win_lose[0], info_position, cv.FONT_ITALIC, fontScale=2, color=(0, 255, 0), thickness=4)
+            cv.putText(frame, "computer's choice: " + computer_choice, computer_choice_position, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
+
+        # computer won
+        elif user_win == False and computer_win == True:
+            cv.putText(frame, show_win_lose[1], info_position, cv.FONT_ITALIC, fontScale=2, color=(0, 0, 255), thickness=4)
+            cv.putText(frame, "computer's choice: " + computer_choice, computer_choice_position, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
+
+        # tied
+        elif user_win == True and computer_win == True: # tie
+            cv.putText(frame, show_win_lose[2], info_position, cv.FONT_ITALIC, fontScale=2, color=(255, 0, 0), thickness=4)
+            cv.putText(frame, "computer's choice: " + computer_choice, computer_choice_position, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
+
+        # User didn't show hand
+        elif user_win == False and computer_win == False:
+            cv.putText(frame, show_win_lose[3], info_position, cv.FONT_ITALIC, fontScale=2, color=(0, 0, 255), thickness=4)
+
+        # show detected gesture on frame
+        if not game_played:
+            cv.putText(frame, "your choice? : " + detected_gesture, gesture_name_position, cv.FONT_ITALIC, fontScale=1, color=(0, 255, 0), thickness=2)
+        else:
+            cv.putText(frame, "your final choice : " + user_choice, gesture_name_position, cv.FONT_ITALIC, fontScale=1, color=(0, 255, 0), thickness=2)
+        
+
+        k = cv.waitKey(1)
+        if k == ord('q'):
+            break
+        cv.imshow("frame", frame)
+        
+    cap.release()
+    cv.destroyAllWindows()
