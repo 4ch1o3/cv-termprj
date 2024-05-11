@@ -13,10 +13,10 @@ GestureRecognizerOptions = mp.tasks.vision.GestureRecognizerOptions
 GestureRecognizerResult = mp.tasks.vision.GestureRecognizerResult
 VisionRunningMode = mp.tasks.vision.RunningMode
 
-# set options for showing text
-info_position = (150, 250)
-gesture_name_position = (1000, 100)
-computer_choice_position = (150, 300)
+# set positions for showing text
+INFO_POSITION = (150, 250)
+GESTURE_NAME_POSITION = (1000, 100)
+COMPUTER_CHOICE_POSITION = (150, 300)
 
 # initialize values to use
 detected_gesture = ""
@@ -75,7 +75,7 @@ def play_game(user_gesture):
     global computer_choice
 
     user_choice = user_gesture
-    
+
     # make decision of computer
     p = random.random()
     if p >= 0 and p < 1/3:
@@ -142,7 +142,7 @@ with GestureRecognizer.create_from_options(options) as recognizer:
 
         # show text in info_text
         if text_display and text_idx < len(text):
-            cv.putText(frame, text[text_idx], info_position, cv.FONT_ITALIC, fontScale=2, color=(255, 0, 0), thickness=4)
+            cv.putText(frame, text[text_idx], INFO_POSITION, cv.FONT_ITALIC, fontScale=2, color=(255, 0, 0), thickness=4)
         
         # runs only once
         if not game_played and text_idx == len(text):
@@ -151,28 +151,28 @@ with GestureRecognizer.create_from_options(options) as recognizer:
 
         # user won
         if user_win == True and computer_win == False:
-            cv.putText(frame, show_win_lose[0], info_position, cv.FONT_ITALIC, fontScale=2, color=(0, 255, 0), thickness=4)
-            cv.putText(frame, "computer's choice: " + computer_choice, computer_choice_position, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
+            cv.putText(frame, show_win_lose[0], INFO_POSITION, cv.FONT_ITALIC, fontScale=2, color=(0, 255, 0), thickness=4)
+            cv.putText(frame, "computer's choice: " + computer_choice, COMPUTER_CHOICE_POSITION, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
 
         # computer won
         elif user_win == False and computer_win == True:
-            cv.putText(frame, show_win_lose[1], info_position, cv.FONT_ITALIC, fontScale=2, color=(0, 0, 255), thickness=4)
-            cv.putText(frame, "computer's choice: " + computer_choice, computer_choice_position, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
+            cv.putText(frame, show_win_lose[1], INFO_POSITION, cv.FONT_ITALIC, fontScale=2, color=(0, 0, 255), thickness=4)
+            cv.putText(frame, "computer's choice: " + computer_choice, COMPUTER_CHOICE_POSITION, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
 
         # tied
         elif user_win == True and computer_win == True: # tie
-            cv.putText(frame, show_win_lose[2], info_position, cv.FONT_ITALIC, fontScale=2, color=(255, 0, 0), thickness=4)
-            cv.putText(frame, "computer's choice: " + computer_choice, computer_choice_position, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
+            cv.putText(frame, show_win_lose[2], INFO_POSITION, cv.FONT_ITALIC, fontScale=2, color=(255, 0, 0), thickness=4)
+            cv.putText(frame, "computer's choice: " + computer_choice, COMPUTER_CHOICE_POSITION, cv.FONT_ITALIC, fontScale=1, color=(0, 0, 255), thickness=2)
 
         # User didn't show hand
         elif user_win == False and computer_win == False:
-            cv.putText(frame, show_win_lose[3], info_position, cv.FONT_ITALIC, fontScale=2, color=(0, 0, 255), thickness=4)
+            cv.putText(frame, show_win_lose[3], INFO_POSITION, cv.FONT_ITALIC, fontScale=2, color=(0, 0, 255), thickness=4)
 
         # show detected gesture on frame
         if not game_played:
-            cv.putText(frame, "your choice? : " + detected_gesture, gesture_name_position, cv.FONT_ITALIC, fontScale=1, color=(0, 255, 0), thickness=2)
+            cv.putText(frame, "your choice? : " + detected_gesture, GESTURE_NAME_POSITION, cv.FONT_ITALIC, fontScale=1, color=(0, 255, 0), thickness=2)
         else:
-            cv.putText(frame, "your final choice : " + user_choice, gesture_name_position, cv.FONT_ITALIC, fontScale=1, color=(0, 255, 0), thickness=2)
+            cv.putText(frame, "your final choice : " + user_choice, GESTURE_NAME_POSITION, cv.FONT_ITALIC, fontScale=1, color=(0, 255, 0), thickness=2)
         
 
         k = cv.waitKey(1)
